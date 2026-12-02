@@ -6,7 +6,7 @@ A tool for editing Git history: conveniently reordering commits in a branch befo
 
 - Git
 - CMake >= 3.25
-- C++20 compiler
+- C++23 compiler
 - Qt >= 6.8 with the following components installed: `Widgets`, `Core`, `Xml`
 
 ## Building
