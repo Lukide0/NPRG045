@@ -71,15 +71,19 @@ Git Shuffle creates a new commit from the selected lines, leaving the remainder 
 
 Git Shuffle flags any commit in the plan that would cause a conflict when applied.
 
-Select the flagged commit to display the conflicting files in the conflicts widget. Select a file in the tree view and choose one of the following actions:
+Select the flagged commit to display the conflicting files in the conflicts widget.
 
-- **Edit resolution** – Open the conflict editor to edit the resolution for the selected file.
-- **Resolve original conflict** – Open the conflict editor to resolve the original conflict for the selected file.
+To start resolving conflicts, press the **Start** button. Git Shuffle creates a temporary Git worktree where conflicts can be resolved without modifying the main working directory.
 
-The conflict editor used for both actions can be configured in Git Shuffle's settings.
+While resolving conflicts, the following actions are available:
 
-Some operations may invalidate currently open editors.
-Before proceeding, Git Shuffle displays a confirmation dialog listing the editors and any changes that would be discarded.
+- **Save** – Attempt to save the conflict resolution. If any conflicts remain unresolved or an error occurs during the saving process, Git Shuffle displays an error describing the problem.
+- **Open in editor** – Open the selected conflicting file in the editor configured in Git Shuffle's settings.
+- **Open worktree directory** – Open the directory of the temporary worktree, allowing access to all its files.
+
+The conflicts widget lists the files involved in the conflict but does not display the conflict contents directly. To inspect and edit conflicting files, use the configured editor or open the entire worktree directory.
+
+Some operations may invalidate currently open editors. Before proceeding, Git Shuffle displays a confirmation dialog listing the affected editors and any changes that would be discarded.
 
 ### Finishing the rebase
 
