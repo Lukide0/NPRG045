@@ -44,8 +44,42 @@ QRect RebaseActionDelegate::messageRect(const QRect& rowRect) {
     return { left, rowRect.top(), width, rowRect.height() };
 }
 
+QString summary_of(const QString message) {
+    QString out;
+
+    qsizetype pos        = 0;
+    const qsizetype size = message.size();
+
+    // leading blank lines
+    while (pos < size && message[pos].isSpace()) {
+        ++pos;
+    }
+
+    while (pos < size) {
+        qsizetype end = message.indexOf('\n', pos);
+        if (end < 0) {
+            end = size;
+        }
+
+        const auto line = QStringView(message).mid(pos, end - pos).trimmed();
+        // end of summary
+        if (line.isEmpty()) {
+            break;
+        }
+
+        if (!out.isEmpty()) {
+            out += ' ';
+        }
+        out += line;
+
+        pos = end + 1;
+    }
+
+    return out;
+}
+
 QString RebaseActionDelegate::messageForIndex(const QModelIndex& index) {
-    const QString msg = index.data(RebasePlanModel::MessageRole).toString();
+    const QString msg = summary_of(index.data(RebasePlanModel::MessageRole).toString());
 
     if (!msg.isEmpty()) {
         return msg;

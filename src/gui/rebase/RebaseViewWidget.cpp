@@ -278,8 +278,7 @@ void RebaseViewWidget::setSession(app::rebase::RebaseController* controller, Git
 
             // an empty list means everything
             const bool relevant = roles.isEmpty() || std::ranges::any_of(roles, [](int r) {
-                                      return r == RebasePlanModel::TypeRole || r == RebasePlanModel::MessageRole
-                                          || r == RebasePlanModel::CanEditMessageRole
+                                      return r == RebasePlanModel::TypeRole || r == RebasePlanModel::CanEditMessageRole
                                           || r == RebasePlanModel::CommitIdRole;
                                   });
 
@@ -314,10 +313,12 @@ void RebaseViewWidget::setSession(app::rebase::RebaseController* controller, Git
             box.setIcon(QMessageBox::Warning);
 
             const bool blocked_by_resolution = type == app::rebase::RebaseController::BlockType::OpenConflictResolution;
+            const bool discards              = editors.empty() || blocked_by_resolution;
 
-            if (editors.empty() || blocked_by_resolution) {
+            if (discards) {
                 box.setWindowTitle("Conflict resolution open");
                 box.setText("Discard conflict resolution?");
+                box.setInformativeText("The conflict worktree and your changes in it will be removed.");
 
             } else {
                 QStringList names;
@@ -327,36 +328,37 @@ void RebaseViewWidget::setSession(app::rebase::RebaseController* controller, Git
                     names << QString::fromStdString(id.path);
                 }
 
-                box.setWindowTitle("Conflict editors open");
-                box.setText(QStringLiteral("%1 conflict editor(s) still open:").arg(names.size()));
+                box.setWindowTitle("Conflict resolution will change");
+                box.setText(QStringLiteral("The saved resolution of %1 open file(s) will change:").arg(names.size()));
                 box.setInformativeText(
                     QStringLiteral("• ") + names.join(QStringLiteral("\n• "))
-                    + "\n\nClose them and discard their changes?"
+                    + "\n\nThe conflict worktree is not changed, only the saved resolution. Continue?"
                 );
             }
 
-            auto* discard = box.addButton("Discard", QMessageBox::DestructiveRole);
+            auto* confirm = discards ? box.addButton("Discard", QMessageBox::DestructiveRole)
+                                     : box.addButton("Continue", QMessageBox::AcceptRole);
             auto* cancel  = box.addButton(QMessageBox::Cancel);
             box.setDefaultButton(cancel);
             box.setEscapeButton(cancel);
 
             box.exec();
 
-            if (box.clickedButton() == discard) {
-                m_controller->discardEditorsAndContinue();
-
-                if (blocked_by_resolution) {
-                    m_conflict_widget->discardResolution();
-
-                    auto restore = m_conflict_editor_manager->resolutionEnd();
-                    if (!restore.has_value()) {
-                        const auto err = restore.error();
-                        DISPLAY_ERROR(this, err.title, err.message);
-                    }
-                }
-
-            } else {
+            if (box.clickedButton() != confirm) {
                 m_controller->cancelPending();
+                return;
+            }
+
+            m_controller->discardEditorsAndContinue();
+
+            if (blocked_by_resolution) {
+                m_conflict_widget->discardResolution();
+
+                auto restore = m_conflict_editor_manager->resolutionEnd();
+                if (!restore.has_value()) {
+                    const auto err = restore.error();
+                    DISPLAY_ERROR(this, err.title, err.message);
+                }
             }
         }
     );

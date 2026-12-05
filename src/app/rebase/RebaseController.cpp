@@ -643,7 +643,6 @@ std::optional<std::string> RebaseController::applyMessage(int row, const std::op
     }
 
     m_model->rowChanged(row, { RebasePlanModel::MessageRole });
-    afterChange();
 
     return previous;
 }
