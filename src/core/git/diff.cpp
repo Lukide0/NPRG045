@@ -56,6 +56,7 @@ public:
 private:
     static diff_file_t create_file(const git_diff_file& file) {
         return {
+            .mode = file.mode,
             .path = file.path,
             .id   = file.id,
         };

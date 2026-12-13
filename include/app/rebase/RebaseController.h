@@ -86,7 +86,7 @@ public:
     bool splitAction(int row, core::git::commit_t&& first, core::git::commit_t&& second);
 
     /** @brief Records or overwrites the resolution (a blob id; empty means the file is deleted). */
-    bool setResolution(const conflict::ConflictFileId& id, const std::string& blob_id);
+    bool setResolution(const conflict::ConflictFileId& id, const std::string& blob_id, std::uint32_t mode);
 
     /** @brief Records or overwrites the resolution. */
     bool setResolutionDeleted(const conflict::ConflictFileId& id);
@@ -95,7 +95,9 @@ public:
     bool removeResolution(const conflict::ConflictFileId& id);
 
     /** @brief Records or overwrites the resolution. Does not run inside the guard. */
-    core::Result<void> setEditorResolution(const conflict::ConflictFileId& id, const QByteArray& contents);
+    core::Result<void> setEditorResolution(
+        const conflict::ConflictFileId& id, const QByteArray& contents, std::uint32_t mode = GIT_FILEMODE_BLOB
+    );
 
     /** @brief Records or overwrites the resolution. Does not run inside the guard. */
     void setEditorResolution(const conflict::ConflictFileId& id);
@@ -138,6 +140,8 @@ signals:
     void blockedByOpenResolution(BlockType type, QList<conflict::ConflictFileId> editors);
 
 private:
+    using ConflictFileResolution = core::conflict::ConflictFileResolution;
+
     class MoveCommand;
     class TypeCommand;
     class MessageCommand;
@@ -160,14 +164,16 @@ private:
     RebasePlanModel* m_model;
     conflict::ConflictEditorManager* m_editors;
 
-    bool commitResolution(const conflict::ConflictFileId& id, std::optional<std::string> blob);
+    bool commitResolution(const conflict::ConflictFileId& id, std::optional<ConflictFileResolution> blob);
 
     void applyMove(int from, int to);
     void applyType(int row, core::action::ActionType type);
     std::optional<std::string> applyMessage(int row, const std::optional<std::string>& message);
     core::git::commit_t applySplit(int row, core::git::commit_t&& first, core::git::commit_t&& second);
     std::pair<core::git::commit_t, core::git::commit_t> applyMerge(int row, core::git::commit_t&& commit);
-    void applyResolution(const core::conflict::ConflictEntry& entry, const std::optional<std::string>& blob_id);
+    void applyResolution(
+        const core::conflict::ConflictEntry& entry, const std::optional<ConflictFileResolution>& resolution
+    );
 
     core::git::tree_t
     applyConflictResolution(const core::conflict::ConflictTrees& trees, core::git::tree_t&& resolution);

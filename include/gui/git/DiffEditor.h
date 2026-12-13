@@ -30,6 +30,8 @@ public:
 
     [[nodiscard]] bool selectedLineOrFile() const { return m_selected_file || m_selected_count > 0; }
 
+    [[nodiscard]] bool selectedFile() const { return m_selected_file; }
+
     void updateContentSize();
 signals:
     void extendContextMenu(QMenu* menu);

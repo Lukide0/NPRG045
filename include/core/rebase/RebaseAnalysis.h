@@ -79,7 +79,7 @@ struct ConflictFile {
     std::optional<Entry> our;
     std::optional<Entry> their;
 
-    std::optional<std::string> resolution;
+    std::optional<conflict::ConflictFileResolution> resolution;
 
     conflict::ConflictEntry entry;
 

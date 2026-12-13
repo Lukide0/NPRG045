@@ -205,7 +205,8 @@ void save_conflicts(const core::conflict::ConflictManager& manager, QDomElement&
         conflict.setAttribute("their", QString::fromStdString(entry.their_id));
         conflict.setAttribute("our", QString::fromStdString(entry.our_id));
         conflict.setAttribute("ancestor", QString::fromStdString(entry.ancestor_id));
-        conflict.setAttribute("blob", QString::fromStdString(blob));
+        conflict.setAttribute("blob", QString::fromStdString(blob.blob_id));
+        conflict.setAttribute("mode", blob.mode);
 
         conflicts.appendChild(conflict);
     }
@@ -243,9 +244,10 @@ core::Result<void> load_conflicts(QDomElement& root, SaveData& save_data, git_re
             entry.our_id      = conflict.attribute("our").toStdString();
             entry.ancestor_id = conflict.attribute("ancestor").toStdString();
 
-            std::string blob = conflict.attribute("blob").toStdString();
+            std::string blob_id = conflict.attribute("blob").toStdString();
+            std::uint32_t mode  = conflict.attribute("mode").toUInt();
 
-            save_data.conflicts.add_resolution(entry, blob);
+            save_data.conflicts.add_resolution(entry, blob_id, mode);
         }
     }
 

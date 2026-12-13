@@ -35,6 +35,7 @@ struct diff_result_t {
  * @brief Represents a file involved in a diff.
  */
 struct diff_file_t {
+    std::uint32_t mode;
     std::string path;
     git_oid id;
 };

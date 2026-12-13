@@ -137,14 +137,14 @@ public:
     FileResolutionCommand(
         RebaseController& controller,
         conflict::ConflictFileId id,
-        std::optional<std::string> oldBlob,
-        std::optional<std::string> newBlob
+        std::optional<ConflictFileResolution> old_blob,
+        std::optional<ConflictFileResolution> new_blob
     )
-        : QUndoCommand(text(oldBlob, newBlob))
+        : QUndoCommand(text(old_blob, new_blob))
         , m_controller(controller)
         , m_id(std::move(id))
-        , m_old(std::move(oldBlob))
-        , m_new(std::move(newBlob)) { }
+        , m_old(std::move(old_blob))
+        , m_new(std::move(new_blob)) { }
 
     [[nodiscard]] const conflict::ConflictFileId& file() const { return m_id; }
 
@@ -155,17 +155,18 @@ public:
     void undo() override { m_controller.applyResolution(m_id.entry, m_old); }
 
 private:
-    static QString text(const std::optional<std::string>& oldBlob, const std::optional<std::string>& newBlob) {
-        if (!newBlob.has_value()) {
+    static QString
+    text(const std::optional<ConflictFileResolution>& old_blob, const std::optional<ConflictFileResolution>& new_blob) {
+        if (!new_blob.has_value()) {
             return "Reset resolution";
         }
-        return oldBlob.has_value() ? "Edit resolution" : "Resolve conflict";
+        return old_blob.has_value() ? "Edit resolution" : "Resolve conflict";
     }
 
     RebaseController& m_controller;
     conflict::ConflictFileId m_id;
-    std::optional<std::string> m_old;
-    std::optional<std::string> m_new;
+    std::optional<ConflictFileResolution> m_old;
+    std::optional<ConflictFileResolution> m_new;
 };
 
 class RebaseController::ConflictResolutionCommand : public QUndoCommand {
@@ -473,9 +474,11 @@ bool RebaseController::splitAction(int row, core::git::commit_t&& first, core::g
     });
 }
 
-bool RebaseController::commitResolution(const conflict::ConflictFileId& id, std::optional<std::string> blob) {
-    std::optional<std::string> old_resolution;
-    const std::string* current = m_session.conflicts().get_resolution(id.entry);
+bool RebaseController::commitResolution(
+    const conflict::ConflictFileId& id, std::optional<ConflictFileResolution> blob
+) {
+    std::optional<ConflictFileResolution> old_resolution;
+    const auto* current = m_session.conflicts().get_resolution(id.entry);
     if (current != nullptr) {
         if (blob.has_value() && *current == *blob) {
             return false;
@@ -498,22 +501,37 @@ bool RebaseController::commitResolution(const conflict::ConflictFileId& id, std:
     return true;
 }
 
-bool RebaseController::setResolution(const conflict::ConflictFileId& id, const std::string& blob_id) {
-    return runGuarded([this, id, blob_id]() -> bool { return commitResolution(id, blob_id); }, GateScope::forFile(id));
+bool RebaseController::setResolution(
+    const conflict::ConflictFileId& id, const std::string& blob_id, std::uint32_t mode
+) {
+    return runGuarded(
+        [this, id, blob_id, mode]() -> bool {
+            return commitResolution(id, ConflictFileResolution { .blob_id = blob_id, .mode = mode });
+        },
+        GateScope::forFile(id)
+    );
 }
 
 bool RebaseController::setResolutionDeleted(const conflict::ConflictFileId& id) {
-    return runGuarded([this, id]() -> bool { return commitResolution(id, ""); }, GateScope::forFile(id));
+    return runGuarded(
+        [this, id]() -> bool {
+            return commitResolution(id, ConflictFileResolution { .blob_id = "", .mode = GIT_FILEMODE_UNREADABLE });
+        },
+        GateScope::forFile(id)
+    );
 }
 
 bool RebaseController::removeResolution(const conflict::ConflictFileId& id) {
     return runGuarded([this, id]() -> bool { return commitResolution(id, std::nullopt); }, GateScope::forFile(id));
 }
 
-void RebaseController::setEditorResolution(const conflict::ConflictFileId& id) { commitResolution(id, ""); }
+void RebaseController::setEditorResolution(const conflict::ConflictFileId& id) {
+    commitResolution(id, ConflictFileResolution { .blob_id = "", .mode = GIT_FILEMODE_UNREADABLE });
+}
 
-core::Result<void>
-RebaseController::setEditorResolution(const conflict::ConflictFileId& id, const QByteArray& contents) {
+core::Result<void> RebaseController::setEditorResolution(
+    const conflict::ConflictFileId& id, const QByteArray& contents, std::uint32_t mode
+) {
     git_oid oid { };
 
     if (git_blob_create_from_buffer(
@@ -529,7 +547,7 @@ RebaseController::setEditorResolution(const conflict::ConflictFileId& id, const 
     std::string blob_id = core::git::format_oid_to_str<core::git::OID_SIZE>(&oid);
 
     // does not run inside the guard
-    commitResolution(id, blob_id);
+    commitResolution(id, ConflictFileResolution { .blob_id = blob_id, .mode = mode });
 
     return { };
 }
@@ -675,11 +693,11 @@ RebaseController::applyMerge(int row, core::git::commit_t&& commit) {
 }
 
 void RebaseController::applyResolution(
-    const core::conflict::ConflictEntry& entry, const std::optional<std::string>& blob_id
+    const core::conflict::ConflictEntry& entry, const std::optional<ConflictFileResolution>& resolution
 ) {
     auto& conflicts = m_session.conflicts();
-    if (blob_id.has_value()) {
-        conflicts.add_resolution(entry, *blob_id);
+    if (resolution.has_value()) {
+        conflicts.add_resolution(entry, resolution->blob_id, resolution->mode);
     } else {
         conflicts.remove_resolution(entry);
     }

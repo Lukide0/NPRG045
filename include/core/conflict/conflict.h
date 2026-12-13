@@ -68,25 +68,6 @@ struct ResolutionResult {
 std::pair<ConflictState, git::index_t> pick_check(const git_commit* commit, const git_tree* onto_tree);
 
 /**
- * @brief Applies resolved files to the index.
- *
- * @param index Git index.
- * @param repo Git repository.
- * @param paths File paths.
- * @param entries Conflict entries.
- * @param manager Conflict manager.
- *
- * @return Resolution result with optional error.
- */
-ResolutionResult add_resolved_files(
-    git::index_t& index,
-    git_repository* repo,
-    std::span<const std::string> paths,
-    std::span<const ConflictEntry> entries,
-    ConflictManager& manager
-);
-
-/**
  * @brief Iterates over conflict action and execute callback per item.
  *
  * @param repo Git repository.

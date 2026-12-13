@@ -27,6 +27,9 @@ public:
     /**
      * @brief Begins processing a diff file.
      *
+     * Only ADDED, MODIFIED, DELETED, MOVED and COPIED files are supported.
+     * DELETED, MOVED and COPIED must be selected as a whole file.
+     *
      * @param header Diff file header.
      * @param state Initial selection state.
      *
@@ -38,15 +41,18 @@ public:
      * @brief Processes a diff line within a hunk.
      *
      * @param line Diff line.
-     * @param hunk Parent hunk.
+     * @param hunk Parent hunk. Must be the same object for every line of the hunk.
      * @param selected Whether the line is selected.
      */
     void process(const core::git::diff_line_t& line, const git::diff_hunk_t& hunk, bool selected);
 
     /**
      * @brief Ends processing of current file.
+     *
+     * @return False if a DELETED, MOVED or COPIED file was only partially selected.
+     *         Nothing is added to the patch in that case.
      */
-    void file_end();
+    [[nodiscard]] bool file_end();
 
     /**
      * @brief Marks current file as not selected.
@@ -58,44 +64,56 @@ public:
     /**
      * @brief Checks if the patch is fully selected or fully unselected.
      */
-    bool is_whole_patch() const {
+    [[nodiscard]] bool is_whole_patch() const {
         return m_patch_selection == FileState::ALL_SELECTED || m_patch_selection == FileState::NONE_SELECTED;
     }
 
     /**
      * @brief Checks if the current file is fully selected or unselected.
      */
-    bool is_whole_file() const {
-        return m_file_selection == FileState::ALL_SELECTED || m_file_selection == FileState::NONE_SELECTED;
+    [[nodiscard]] bool is_whole_file() const {
+        return m_file.selection == FileState::ALL_SELECTED || m_file.selection == FileState::NONE_SELECTED;
     }
 
     /**
      * @brief Gets the resulting patch as a string.
      */
-    [[nodiscard]] std::string get_patch() const { return m_patch.str(); }
+    [[nodiscard]] const std::string& get_patch() const { return m_patch; }
 
 private:
-    std::stringstream m_patch;
-    std::stringstream m_file_header;
-    std::stringstream m_file_patch;
-    std::stringstream m_hunk_stream;
+    struct {
+        const git::diff_files_header_t* header = nullptr;
+        FileState selection                    = FileState::UNKNOWN;
+        std::string patch;
+        int offset    = 0;
+        bool used     = false;
+        bool complete = false;
+    } m_file;
 
-    const git::diff_files_header_t* m_header = nullptr;
+    struct {
+        const git::diff_hunk_t* src = nullptr;
+        std::string body;
+        int added      = 0;
+        int removed    = 0;
+        bool last_kept = false;
+    } m_hunk;
 
-    int m_lines_removed = 0;
-    int m_lines_added   = 0;
-    int m_lines_count   = 0;
-    int m_hunk_offset   = 0;
-
-    FileState m_file_selection  = FileState::UNKNOWN;
     FileState m_patch_selection = FileState::UNKNOWN;
-
-    bool m_used = false;
-
-    const git::diff_hunk_t* m_hunk = nullptr;
+    std::string m_patch;
 
     void create_hunk();
-    void prepare_header();
+    [[nodiscard]] std::string make_header() const;
+
+    static constexpr bool is_whole_file_only(git::diff_files_t::State state) {
+        switch (state) {
+        case git::diff_files_t::State::DELETED:
+        case git::diff_files_t::State::MOVED:
+        case git::diff_files_t::State::COPIED:
+            return true;
+        default:
+            return false;
+        }
+    }
 };
 
 }

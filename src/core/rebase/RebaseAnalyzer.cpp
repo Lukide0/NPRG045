@@ -44,7 +44,7 @@ Result<git::tree_t> write_tree(git_repository* repo, git_index* index) {
 
 bool resolutions_match(const conflict::ConflictManager& manager, const StepConflict& conflict) {
     return std::ranges::all_of(conflict.files, [&](const ConflictFile& file) -> bool {
-        const std::string* current = manager.get_resolution(file.entry);
+        const conflict::ConflictFileResolution* current = manager.get_resolution(file.entry);
 
         if (current == nullptr) {
             if (file.resolution.has_value()) {
@@ -287,7 +287,7 @@ Result<void> RebaseAnalyzer::compute_pick(const action::Action& act, const git_t
         file.path = path != nullptr ? path : "";
 
         // lookup saved resolution
-        const std::string* resolution = m_conflicts.get_resolution(file.entry);
+        const auto* resolution = m_conflicts.get_resolution(file.entry);
         if (resolution != nullptr) {
             file.resolution = *resolution;
         }

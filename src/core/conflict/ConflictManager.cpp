@@ -96,8 +96,7 @@ bool ConflictManager::apply_resolution(
     if (it == m_conflicts.end()) {
         return true;
     }
-
-    const std::string& resolution_id = it->second;
+    const auto& resolution = it->second;
 
     std::optional<git_index_entry> ancestor;
     std::optional<git_index_entry> our;
@@ -125,21 +124,13 @@ bool ConflictManager::apply_resolution(
         }
     }
 
-    if (git_index_conflict_remove(index, path.c_str()) != 0) {
-        return false;
-    }
-
-    if (git_index_remove_bypath(index, path.c_str()) != 0) {
-        return false;
-    }
-
     // The file is deleted
-    if (resolution_id.empty()) {
+    if (resolution.blob_id.empty()) {
         return true;
     }
 
     git_oid oid;
-    if (git_oid_fromstr(&oid, resolution_id.c_str()) != 0) {
+    if (git_oid_fromstr(&oid, resolution.blob_id.c_str()) != 0) {
         return false;
     }
 
@@ -148,60 +139,25 @@ bool ConflictManager::apply_resolution(
         return false;
     }
 
-    std::size_t content_size = git_blob_rawsize(blob);
-
     git_index_entry new_entry;
     std::memset(&new_entry, 0, sizeof(git_index_entry));
 
     git_oid_cpy(&new_entry.id, &oid);
-    new_entry.path           = path.c_str();
-    new_entry.file_size      = content_size;
-    new_entry.flags          = 0;
-    new_entry.flags_extended = 0;
-
-    git_index_time time_now;
-    time_now.seconds     = static_cast<int>(std::time(nullptr));
-    time_now.nanoseconds = 0;
-
-    if (our.has_value()) {
-        new_entry.mode  = our->mode;
-        new_entry.ctime = our->ctime;
-        new_entry.mtime = our->mtime;
-        new_entry.dev   = our->dev;
-        new_entry.ino   = our->ino;
-        new_entry.uid   = our->uid;
-        new_entry.gid   = our->gid;
-    } else if (their.has_value()) {
-        new_entry.mode  = their->mode;
-        new_entry.ctime = their->ctime;
-        new_entry.mtime = their->mtime;
-        new_entry.dev   = their->dev;
-        new_entry.ino   = their->ino;
-        new_entry.uid   = their->uid;
-        new_entry.gid   = their->gid;
-    } else {
-        std::uint32_t filemode = GIT_FILEMODE_BLOB;
-
-        if (ancestor.has_value()) {
-            filemode = ancestor->mode;
-        }
-        new_entry.mode  = filemode;
-        new_entry.ctime = time_now;
-        new_entry.mtime = time_now;
-        new_entry.dev   = 0;
-        new_entry.ino   = 0;
-        new_entry.uid   = 0;
-        new_entry.gid   = 0;
-    }
+    new_entry.path = path.c_str();
+    new_entry.mode = resolution.mode;
 
     if (git_index_add(index, &new_entry) != 0) {
+        return false;
+    }
+
+    if (git_index_conflict_remove(index, path.c_str()) != 0) {
         return false;
     }
 
     return true;
 }
 
-const std::string* ConflictManager::get_resolution(const ConflictEntry& entry) const {
+const ConflictFileResolution* ConflictManager::get_resolution(const ConflictEntry& entry) const {
     auto it = m_conflicts.find(entry);
     return it != m_conflicts.end() ? &it->second : nullptr;
 }
@@ -211,9 +167,9 @@ bool ConflictManager::remove_resolution(const ConflictEntry& entry) {
     return m_conflicts.erase(entry) != 0;
 }
 
-void ConflictManager::add_resolution(const ConflictEntry& entry, std::string id) {
+void ConflictManager::add_resolution(const ConflictEntry& entry, std::string id, std::uint32_t mode) {
     m_revision += 1;
-    m_conflicts[entry] = id;
+    m_conflicts[entry] = { .blob_id = id, .mode = mode };
 }
 
 git::tree_t ConflictManager::replace_trees_resolution(const ConflictTrees& conflict, git::tree_t&& resolution) {

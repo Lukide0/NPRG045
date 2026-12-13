@@ -56,6 +56,13 @@ struct ConflictTrees {
     }
 };
 
+struct ConflictFileResolution {
+    std::string blob_id;
+    std::uint32_t mode;
+
+    bool operator==(const ConflictFileResolution&) const = default;
+};
+
 /**
  * @brief Manages conflict resolution for Git operations.
  */
@@ -148,8 +155,9 @@ public:
      *
      * @param entry Conflict entry.
      * @param id Resolution identifier.
+     * @param mode File mode
      */
-    void add_resolution(const ConflictEntry& entry, std::string id);
+    void add_resolution(const ConflictEntry& entry, std::string id, std::uint32_t mode);
 
     /**
      * @brief Stores a resolved tree conflict.
@@ -184,7 +192,7 @@ public:
      *
      * @return Blob id of the resolved file (empty string: the file is deleted), or nullptr if there is none.
      */
-    [[nodiscard]] const std::string* get_resolution(const ConflictEntry& entry) const;
+    [[nodiscard]] const ConflictFileResolution* get_resolution(const ConflictEntry& entry) const;
 
     /**
      * @brief Removes the recorded resolution of a conflict.
@@ -203,7 +211,7 @@ public:
 private:
     std::size_t m_revision = 0;
 
-    std::map<ConflictEntry, std::string> m_conflicts;
+    std::map<ConflictEntry, ConflictFileResolution> m_conflicts;
 
     std::map<ConflictTrees, git::tree_t> m_trees;
 };

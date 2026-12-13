@@ -368,7 +368,17 @@ void DiffWidget::splitCommitEvent() {
                 splitter.process(line.get_line(), line.get_hunk(), line.is_selected());
             });
 
-            splitter.file_end();
+            if (!splitter.file_end()) {
+                DISPLAY_ERROR(
+                    this,
+                    "Invalid selection",
+                    std::format(
+                        "File state '{}' must be split as a whole file",
+                        diff_files_t::state_to_str(file->getDiff().state)
+                    )
+                );
+                return;
+            }
         }
 
         if (splitter.is_whole_patch()) {
@@ -379,6 +389,11 @@ void DiffWidget::splitCommitEvent() {
         }
 
         patch_text = splitter.get_patch();
+    }
+
+    if (patch_text.empty()) {
+        DISPLAY_ERROR(this, "Invalid split", "Nothing is selected");
+        return;
     }
 
     core::git::diff_t diff;
