@@ -67,7 +67,7 @@ private:
     core::rebase::StepConflict* m_current_conflict = nullptr;
     app::rebase::RebaseController* m_controller    = nullptr;
 
-    app::conflict::ConflictEditorManager* m_conflict_editor_manager;
+    app::conflict::ConflictEditorManager* m_conflict_editor_manager = nullptr;
 
     QListView* m_list;
     rebase::RebaseActionDelegate* m_action_delegate;
