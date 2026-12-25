@@ -46,7 +46,7 @@ void WelcomeWidget::setupUI() {
     m_open_repo = new QPushButton("Browse for Git Repository");
     m_open_repo->setMinimumHeight(45);
 
-    m_load_save = new QPushButton("Load save file");
+    m_load_save = new QPushButton("Open save file");
     m_load_save->setMinimumHeight(45);
 
     button_layout->addWidget(m_open_curr_dir);
