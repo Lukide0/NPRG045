@@ -65,7 +65,7 @@ private:
 
         auto* change_btn = new QPushButton(text);
         change_btn->setCursor(Qt::PointingHandCursor);
-        change_btn->setMaximumWidth(120);
+        change_btn->setMaximumWidth(125);
 
         auto* load_default_btn = new QPushButton("Reset to default");
 

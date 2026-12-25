@@ -197,6 +197,15 @@ git_tree* ConflictManager::get_trees_resolution(const git_tree* old_tree, const 
     return get_trees_resolution(conflict);
 }
 
+const git_oid* ConflictManager::get_trees_resolution_id(const git_tree* old_tree, const git_commit* new_commit) const {
+    ConflictTrees conflict;
+
+    conflict.parent_tree_id = git::format_oid_to_str<git::OID_SIZE>(git_tree_id(old_tree));
+    conflict.commit_id      = git::format_oid_to_str<git::OID_SIZE>(git_commit_id(new_commit));
+
+    return get_trees_resolution_id(conflict);
+}
+
 git_tree* ConflictManager::get_trees_resolution(const ConflictTrees& conflict) {
     auto it = m_trees.find(conflict);
     if (it != m_trees.end()) {
@@ -206,4 +215,15 @@ git_tree* ConflictManager::get_trees_resolution(const ConflictTrees& conflict) {
     return nullptr;
 }
 
+const git_oid* ConflictManager::get_trees_resolution_id(const ConflictTrees& conflict) const {
+    auto it = m_trees.find(conflict);
+    if (it != m_trees.end()) {
+        git_tree* tree = it->second.get();
+        if (tree != nullptr) {
+            return git_tree_id(tree);
+        }
+    }
+
+    return nullptr;
+}
 }

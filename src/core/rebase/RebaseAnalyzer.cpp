@@ -42,7 +42,26 @@ Result<git::tree_t> write_tree(git_repository* repo, git_index* index) {
     return { std::move(tree) };
 }
 
-bool resolutions_match(const conflict::ConflictManager& manager, const StepConflict& conflict) {
+bool resolutions_match(const conflict::ConflictManager& manager, const StepResult& step) {
+    assert(step.conflict != nullptr);
+    const StepConflict& conflict = *step.conflict;
+
+    // 1. compare trees resolutions
+    const auto key             = conflict::ConflictTrees::create(&step.parent_tree_id, &step.action->get_oid());
+    const git_oid* res_tree_id = manager.get_trees_resolution_id(key);
+
+    const bool has_old_resolution = conflict.resolution.has_value();
+    const bool has_new_resolution = res_tree_id != nullptr;
+
+    if (has_old_resolution != has_new_resolution) {
+        return false;
+    }
+
+    if (has_old_resolution) {
+        return git_oid_equal(res_tree_id, &conflict.resolution.value()) != 0;
+    }
+
+    // 2. compare files resolutions
     return std::ranges::all_of(conflict.files, [&](const ConflictFile& file) -> bool {
         const conflict::ConflictFileResolution* current = manager.get_resolution(file.entry);
 
@@ -199,7 +218,7 @@ const StepResult* RebaseAnalyzer::try_use(const RebaseAnalysis* previous, const 
     case conflict::ConflictState::Error:
         return nullptr;
     case conflict::ConflictState::Conflict:
-        if (old_result->conflict == nullptr || !resolutions_match(m_conflicts, *old_result->conflict)) {
+        if (old_result->conflict == nullptr || !resolutions_match(m_conflicts, *old_result)) {
             return nullptr;
         }
         return old_result;
@@ -208,8 +227,7 @@ const StepResult* RebaseAnalyzer::try_use(const RebaseAnalysis* previous, const 
         return old_tree != nullptr ? old_result : nullptr;
 
     case conflict::ConflictState::Resolved:
-        if (old_tree == nullptr || old_result->conflict == nullptr
-            || !resolutions_match(m_conflicts, *old_result->conflict)) {
+        if (old_tree == nullptr || old_result->conflict == nullptr || !resolutions_match(m_conflicts, *old_result)) {
             return nullptr;
         }
         return old_result;
@@ -327,8 +345,9 @@ Result<void> RebaseAnalyzer::compute_pick(const action::Action& act, const git_t
             });
         }
 
-        step.status = conflict::ConflictState::Resolved;
-        step.tree   = git::make_shared_ptr_object<git::tree_t>(std::move(tree));
+        step.status               = conflict::ConflictState::Resolved;
+        step.conflict->resolution = *git_tree_id(tree);
+        step.tree                 = git::make_shared_ptr_object<git::tree_t>(std::move(tree));
         return { };
     }
 

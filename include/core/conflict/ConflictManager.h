@@ -173,9 +173,19 @@ public:
     git_tree* get_trees_resolution(const ConflictTrees& conflict);
 
     /**
+     * @brief Retrieves a resolved tree id for a conflict.
+     */
+    [[nodiscard]] const git_oid* get_trees_resolution_id(const ConflictTrees& conflict) const;
+
+    /**
      * @brief Retrieves a resolved tree based on old tree and new commit.
      */
     git_tree* get_trees_resolution(const git_tree* old_tree, const git_commit* new_commit);
+
+    /**
+     * @brief Retrieves a resolved tree id based on old tree and new commit.
+     */
+    [[nodiscard]] const git_oid* get_trees_resolution_id(const git_tree* old_tree, const git_commit* new_commit) const;
 
     /**
      * @brief Gets all conflict entries resolutions.

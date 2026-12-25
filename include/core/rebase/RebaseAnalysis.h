@@ -89,6 +89,7 @@ struct ConflictFile {
 struct StepConflict {
     git::index_t conflict_index;
     std::vector<ConflictFile> files;
+    std::optional<git_oid> resolution;
 
     [[nodiscard]] std::size_t unresolved_count() {
         return std::ranges::count_if(files, [](const ConflictFile& file) -> bool { return !file.resolved(); });

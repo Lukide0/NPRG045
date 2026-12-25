@@ -690,8 +690,10 @@ void RebaseViewWidget::resolutionSave() {
     if (!restored.has_value()) {
         const auto err = restored.error();
         DISPLAY_ERROR(this, err.title, err.message);
-        return;
     }
+
+    // update UI
+    publishCurrentStep();
 }
 
 void RebaseViewWidget::openConflictEditor(
