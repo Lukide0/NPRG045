@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-using namespace git;
+using namespace core::git;
 
 TEST_CASE("parse_stream returns no error for an empty stream") {
     std::istringstream input("");
@@ -152,13 +152,40 @@ TEST_CASE("parse_stream reports an error for unsupported commands") {
     struct UnsupportedCase {
         const char* command;
         const char* expected_error;
+        std::size_t expected_warns   = 0;
+        std::size_t expected_actions = 0;
     };
 
     const std::vector<UnsupportedCase> cases {
         {
          .command        = "break",
-         .expected_error = "Break commands (break) are not supported. "
-                              "Please remove or edit this command manually.", },
+         .expected_error = nullptr,
+         .expected_warns = 1,
+         },
+        {
+         .command          = "fixup -C abc123",
+         .expected_error   = nullptr,
+         .expected_warns   = 1,
+         .expected_actions = 1,
+         },
+        {
+         .command          = "fixup -c abc123",
+         .expected_error   = nullptr,
+         .expected_warns   = 1,
+         .expected_actions = 1,
+         },
+        {
+         .command          = "fixup -C",
+         .expected_error   = "Failed to extract commit hash",
+         .expected_warns   = 1,
+         .expected_actions = 0,
+         },
+        {
+         .command          = "fixup -c ",
+         .expected_error   = "Failed to extract commit hash",
+         .expected_warns   = 1,
+         .expected_actions = 0,
+         },
         {
          .command        = "exec echo hello",
          .expected_error = "Execution commands (exec) are not supported. "
@@ -187,18 +214,12 @@ TEST_CASE("parse_stream reports an error for unsupported commands") {
         std::istringstream input(test_case.command);
         const auto result = parse_stream(input, "#");
 
-        CHECK(result.has_error());
-        CHECK(result.err == test_case.expected_error);
-        CHECK(result.actions.empty());
+        if (test_case.expected_error != nullptr) {
+            CHECK(result.has_error());
+            CHECK(result.err == test_case.expected_error);
+        }
+
+        CHECK(result.warn.size() == test_case.expected_warns);
+        CHECK(result.actions.size() == test_case.expected_actions);
     }
-}
-
-TEST_CASE("parse_stream reports a missing hash after a fixup flag") {
-    std::istringstream input("fixup -C\n");
-
-    const auto result = parse_stream(input, "#");
-
-    CHECK(result.has_error());
-    CHECK(result.err == "Failed to extract commit hash");
-    CHECK(result.actions.empty());
 }

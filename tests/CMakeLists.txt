@@ -5,7 +5,7 @@ enable_testing()
 # Parser test
 add_executable(rebase_parser_tests
     parser.test.cpp
-    ${PROJECT_SOURCE_DIR}/src/git/parser.cpp
+    ${PROJECT_SOURCE_DIR}/src/core/git/parser.cpp
 )
 target_include_directories(rebase_parser_tests PRIVATE
     ${PROJECT_SOURCE_DIR}/include
